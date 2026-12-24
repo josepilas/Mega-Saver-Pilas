@@ -1,0 +1,219 @@
+/* MegaSaverPilas — estilos das caixinhas de seleção (v0.3.0)
+   A caixinha vive DENTRO dos limites da linha da mensagem (herdado da
+   0.2.1 — nunca mais cortada pelo overflow do container do chat).
+
+   Posicionamento (a linha div[data-id] ocupa a largura toda da lista):
+   - mensagem ENVIADA por mim (data-id "true_…", bolha à direita):
+       caixinha no canto superior ESQUERDO da linha → área sempre vazia
+   - mensagem RECEBIDA (bolha à esquerda):
+       caixinha no canto superior DIREITO da linha → área sempre vazia
+   O JS garante position:relative na linha quando ela é static.
+
+   v0.3.0: caixinha de LOTE (álbum) ganha um badge de grade — o clique
+   marca todas as mídias do álbum de uma vez. */
+
+div[data-id] > .msp-select-check {
+  position: absolute;
+  top: 6px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 2px solid #25d366;
+  background: rgba(11, 20, 26, 0.85);
+  cursor: pointer;
+  z-index: 60;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease, transform 0.1s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  pointer-events: auto;
+  flex: none;
+}
+
+div[data-id] > .msp-select-check.msp-check-left {
+  left: 6px;
+}
+
+div[data-id] > .msp-select-check.msp-check-right {
+  right: 6px;
+}
+
+/* visível no hover da linha OU quando marcada */
+div[data-id]:hover > .msp-select-check,
+div[data-id] > .msp-select-check.msp-checked,
+div[data-id] > .msp-select-check:focus-visible {
+  opacity: 1;
+}
+
+div[data-id] > .msp-select-check.msp-checked {
+  background: #25d366;
+}
+
+div[data-id] > .msp-select-check.msp-checked::after {
+  content: '';
+  width: 10px;
+  height: 6px;
+  border-left: 2.5px solid #06281c;
+  border-bottom: 2.5px solid #06281c;
+  transform: rotate(-45deg) translate(1px, -2px);
+}
+
+/* badge de lote (álbum): mini-grade no canto da caixinha */
+div[data-id] > .msp-select-check.msp-check-batch::before {
+  content: '';
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: #0b141a;
+  border: 1.5px solid #25d366;
+  background-image:
+    linear-gradient(#25d366 0 0), linear-gradient(#25d366 0 0),
+    linear-gradient(#25d366 0 0), linear-gradient(#25d366 0 0);
+  background-repeat: no-repeat;
+  background-size: 3px 3px;
+  background-position: 1.5px 1.5px, right 1.5px top 1.5px,
+    left 1.5px bottom 1.5px, right 1.5px bottom 1.5px;
+  box-sizing: border-box;
+  z-index: 61;
+}
+
+div[data-id] > .msp-select-check:hover {
+  transform: scale(1.12);
+}
+
+div[data-id] > .msp-select-check:focus-visible {
+  outline: 2px solid #25d366;
+  outline-offset: 2px;
+}
+
+/* ============ v0.3.1 — estado PARCIAL (algumas do lote marcadas) ============ */
+div[data-id] > .msp-select-check.msp-partial {
+  background: rgba(37, 211, 102, 0.35);
+}
+
+div[data-id] > .msp-select-check.msp-partial::after {
+  content: '';
+  width: 10px;
+  height: 2.5px;
+  background: #06281c;
+  border-radius: 2px;
+  transform: none;
+  border: none;
+}
+
+/* ============ v0.3.1 — caixinhas individuais nos TILES do álbum ============ */
+.msp-tile-check {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #25d366;
+  background: rgba(11, 20, 26, 0.85);
+  cursor: pointer;
+  z-index: 62;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease, transform 0.1s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  pointer-events: auto;
+  flex: none;
+}
+
+/* visível no hover da LINHA (o álbum é uma linha só) ou quando marcada */
+div[data-id]:hover .msp-tile-check,
+.msp-tile-check.msp-checked,
+.msp-tile-check:focus-visible {
+  opacity: 1;
+}
+
+.msp-tile-check.msp-checked {
+  background: #25d366;
+}
+
+.msp-tile-check.msp-checked::after {
+  content: '';
+  width: 9px;
+  height: 5px;
+  border-left: 2.5px solid #06281c;
+  border-bottom: 2.5px solid #06281c;
+  transform: rotate(-45deg) translate(1px, -1px);
+}
+
+.msp-tile-check.msp-partial {
+  background: rgba(37, 211, 102, 0.35);
+}
+
+.msp-tile-check.msp-partial::after {
+  content: '';
+  width: 9px;
+  height: 2.5px;
+  background: #06281c;
+  border-radius: 2px;
+  transform: none;
+  border: none;
+}
+
+.msp-tile-check:hover {
+  transform: scale(1.15);
+}
+
+.msp-tile-check:focus-visible {
+  outline: 2px solid #25d366;
+  outline-offset: 2px;
+}
+
+/* ============ v0.3.1 — caixinha no VISUALIZADOR de mídia ============ */
+#msp-viewer-check {
+  position: fixed;
+  top: 72px;
+  left: 18px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2.5px solid #25d366;
+  background: rgba(11, 20, 26, 0.9);
+  cursor: pointer;
+  z-index: 2147483600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  transition: background 0.15s ease, transform 0.1s ease;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+#msp-viewer-check:hover {
+  transform: scale(1.1);
+}
+
+#msp-viewer-check.msp-checked {
+  background: #25d366;
+}
+
+#msp-viewer-check.msp-checked::after {
+  content: '';
+  width: 14px;
+  height: 8px;
+  border-left: 3px solid #06281c;
+  border-bottom: 3px solid #06281c;
+  transform: rotate(-45deg) translate(1px, -2px);
+}
+
+#msp-viewer-check.msp-unknown {
+  border-style: dashed;
+  opacity: 0.75;
+}
+
+#msp-viewer-check:focus-visible {
+  outline: 2px solid #25d366;
+  outline-offset: 3px;
+}

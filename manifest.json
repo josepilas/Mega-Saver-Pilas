@@ -1,0 +1,57 @@
+{
+  "manifest_version": 3,
+  "name": "MegaSaverPilas",
+  "version": "0.3.1",
+  "description": "Exportação organizada de mídias do WhatsApp Web: áudios, vídeos, imagens e documentos — seleção múltipla, lotes/álbuns, retângulo de seleção, ZIP, MP3 com ID3, fusões, SHA-256 e envio opcional para Gofile.",
+  "author": "MegaSaverPilas",
+  "minimum_chrome_version": "111",
+  "icons": {
+    "16": "assets/icons/icon16.png",
+    "32": "assets/icons/icon32.png",
+    "48": "assets/icons/icon48.png",
+    "128": "assets/icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "src/ui/popup.html",
+    "default_title": "MegaSaverPilas",
+    "default_icon": {
+      "16": "assets/icons/icon16.png",
+      "32": "assets/icons/icon32.png",
+      "48": "assets/icons/icon48.png",
+      "128": "assets/icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": [
+        "vendor/wa-js/wppconnect-wa.js",
+        "src/bridge/main-world-bridge.js"
+      ],
+      "run_at": "document_idle",
+      "world": "MAIN",
+      "all_frames": false
+    },
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["content.bundle.js"],
+      "css": ["src/ui/content.css"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "permissions": [
+    "storage",
+    "downloads",
+    "contextMenus",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://web.whatsapp.com/*",
+    "https://*.gofile.io/*"
+  ]
+}

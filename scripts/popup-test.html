@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>MegaSaverPilas — Configurações</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <span class="logo">MP</span>
+    <div class="titles">
+      <h1>MegaSaverPilas</h1>
+      <span id="version" class="version">0.3.0</span>
+    </div>
+    <span id="compat-badge" class="badge unknown" title="">…</span>
+  </header>
+
+  <section class="card status">
+    <div id="compat-detail">Verificando WhatsApp Web…</div>
+    <div class="row-btns">
+      <button id="btn-refresh">Reverificar</button>
+      <button id="btn-test">Auto-teste</button>
+      <button id="btn-log">Exportar log</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Exportação</h2>
+    <label class="field">
+      <span>Preset padrão do botão [Exportar ZIP]</span>
+      <select id="preset">
+        <option value="quick">Rápido — só os arquivos</option>
+        <option value="complete">Completo — arquivos + manifest + CSV</option>
+        <option value="preservation">Preservação — ORIGINAL + arquivos + hashes</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>Ordem</span>
+      <select id="order">
+        <option value="chronological">Ordem original da conversa (cronológica)</option>
+        <option value="selection">Ordem de seleção (cliques)</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>Destino da exportação</span>
+      <select id="destination">
+        <option value="local">Computador (download)</option>
+        <option value="gofile">Gofile (link para compartilhar)</option>
+        <option value="both">Ambos (download + link)</option>
+      </select>
+      <small class="hint">Gofile: o ZIP é enviado e você recebe um link público. Os arquivos saem do seu computador — use apenas com conteúdo que você pode compartilhar.</small>
+    </label>
+    <label class="field toggle">
+      <input type="checkbox" id="single-direct">
+      <span>Item único: baixar direto (sem ZIP) no modo Rápido</span>
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>Seleção</h2>
+    <label class="field toggle">
+      <input type="checkbox" id="marquee">
+      <span>Retângulo de seleção (clique, segure e arraste no chat)</span>
+    </label>
+    <div class="field">
+      <span>Tipos de mídia com caixinha de seleção</span>
+      <div class="typegrid">
+        <label class="toggle"><input type="checkbox" id="type-audio"><span>Áudios</span></label>
+        <label class="toggle"><input type="checkbox" id="type-video"><span>Vídeos</span></label>
+        <label class="toggle"><input type="checkbox" id="type-image"><span>Imagens</span></label>
+        <label class="toggle"><input type="checkbox" id="type-document"><span>Documentos</span></label>
+      </div>
+      <small class="hint">Álbuns (lotes de fotos/vídeos) são marcados inteiros; abra ≡ Mídias para escolher item a item.</small>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Áudio</h2>
+    <label class="field">
+      <span>Bitrate MP3</span>
+      <select id="bitrate">
+        <option value="128">128 kbps</option>
+        <option value="192">192 kbps (padrão)</option>
+        <option value="256">256 kbps</option>
+        <option value="320">320 kbps</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>Silêncio entre áudios (MP3 único)</span>
+      <select id="silence">
+        <option value="0">0 ms</option>
+        <option value="250">250 ms</option>
+        <option value="500">500 ms (padrão)</option>
+        <option value="1000">1000 ms</option>
+      </select>
+    </label>
+    <label class="field toggle">
+      <input type="checkbox" id="normalize">
+      <span>Normalizar volume (pico −1 dB)</span>
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>Vídeo</h2>
+    <label class="field">
+      <span>Formato dos vídeos exportados</span>
+      <select id="video-format">
+        <option value="original">Original (recomendado — sem conversão)</option>
+        <option value="mp4">MP4 (H.264)</option>
+        <option value="webm">WEBM (VP9/VP8)</option>
+      </select>
+      <small class="hint">A conversão acontece em tempo real: 1 min de vídeo ≈ 1 min de processamento, com a aba visível. No formato Original, MP4 fica MP4 e WEBM fica WEBM.</small>
+    </label>
+    <label class="field toggle">
+      <input type="checkbox" id="video-combine-full">
+      <span>Incluir fusão de vídeos no modo “Exportação completa”</span>
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>Arquivos</h2>
+    <label class="field">
+      <span>Modelo do nome</span>
+      <input type="text" id="template" spellcheck="false">
+      <small class="hint">Variáveis: {seq} {sender} {chat} {date} {time} {datetime} {type} {message_id} {duration}</small>
+    </label>
+    <label class="field">
+      <span>Número de dígitos da sequência</span>
+      <select id="digits">
+        <option value="2">2 (01, 02…)</option>
+        <option value="3">3 (001, 002…)</option>
+        <option value="4">4 (0001, 0002…)</option>
+      </select>
+    </label>
+    <div class="grid2">
+      <label class="field">
+        <span>Formato da data</span>
+        <select id="date-format">
+          <option value="YYYY-MM-DD">2026-09-12</option>
+          <option value="DD-MM-YYYY">12-09-2026</option>
+          <option value="DD.MM.YYYY">12.09.2026</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Formato da hora</span>
+        <select id="time-format">
+          <option value="HH-mm-ss">14-32-18</option>
+          <option value="HHmmss">143218</option>
+        </select>
+      </label>
+    </div>
+    <div class="preview">
+      <small>Prévia: <code id="name-preview">001_Marcos Patrick_2026-09-12_14-32-18.mp3</code></small>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Conteúdo do ZIP</h2>
+    <label class="field toggle"><input type="checkbox" id="zip-original"><span>Incluir pasta ORIGINAL/ (arquivos intactos)</span></label>
+    <label class="field toggle"><input type="checkbox" id="zip-csv"><span>Gerar index.csv (Excel)</span></label>
+    <label class="field toggle"><input type="checkbox" id="zip-json"><span>Gerar manifest.json</span></label>
+    <label class="field toggle"><input type="checkbox" id="zip-hashes"><span>Gerar hashes.sha256</span></label>
+    <label class="field toggle"><input type="checkbox" id="zip-readme"><span>Incluir README.txt</span></label>
+  </section>
+
+  <section class="card">
+    <h2>Metadados ID3</h2>
+    <label class="field"><span>Autor (mensagens enviadas por você)</span>
+      <input type="text" id="author" placeholder="Eu">
+    </label>
+    <label class="field toggle"><input type="checkbox" id="meta-author"><span>Autor / remetente (ARTIST)</span></label>
+    <label class="field toggle"><input type="checkbox" id="meta-contact"><span>Contato (WHATSAPP_SENDER_*)</span></label>
+    <label class="field toggle"><input type="checkbox" id="meta-chat"><span>Conversa (ALBUM, WHATSAPP_CHAT_*)</span></label>
+    <label class="field toggle"><input type="checkbox" id="meta-datetime"><span>Data e hora (DATE, WHATSAPP_DATETIME)</span></label>
+    <label class="field toggle"><input type="checkbox" id="meta-messageid"><span>ID da mensagem (WHATSAPP_MESSAGE_ID)</span></label>
+  </section>
+
+  <footer>
+    <span class="privacy" title="Nada sai do seu navegador, exceto se você ativar o envio ao Gofile.">🔒 Offline — envio externo só se você ativar o Gofile</span>
+    <button id="btn-reset">Restaurar padrões</button>
+  </footer>
+
+  
+
+<!-- ===== stubs de teste (simulam a API chrome; NÃO fazem parte da extensão) ===== -->
+<script>
+  window.chrome = {
+    storage: {
+      local: {
+        get: async () => ({}),
+        set: async () => {},
+        remove: async () => {}
+      },
+      onChanged: { addListener: () => {} }
+    },
+    tabs: {
+      query: async () => [{ id: 1, url: 'https://web.whatsapp.com/' }],
+      sendMessage: async () => ({
+        ok: true,
+        version: '0.3.0',
+        compat: { state: 'ok', adapter: 'wa-js', waVersion: '2.3000.x' },
+        selection: { count: 4 },
+        mediaIndex: { count: 14, batches: 1 },
+        videoPipeline: { available: true, mp4: true, webm: true },
+        modules: 44
+      })
+    },
+    runtime: { sendMessage: async () => ({ ok: true }), getURL: (p) => p }
+  };
+</script>
+<script type="module" src="/src/ui/popup.js"></script>
+<script type="module">
+  // verificações pós-carga (IDs novos da v0.3.0 presentes + versão aplicada)
+  setTimeout(() => {
+    const ids = ['preset','order','destination','single-direct','marquee',
+      'type-audio','type-video','type-image','type-document',
+      'video-format','video-combine-full','bitrate','silence','normalize',
+      'template','digits','date-format','time-format',
+      'zip-original','zip-csv','zip-json','zip-hashes','zip-readme',
+      'author','meta-author','meta-contact','meta-chat','meta-datetime','meta-messageid'];
+    const missing = ids.filter((id) => !document.getElementById(id));
+    const version = document.getElementById('version').textContent;
+    const badge = document.getElementById('compat-badge').className;
+    const detail = document.getElementById('compat-detail').textContent;
+    window.__MSP_POPUP_TEST__ = {
+      ok: missing.length === 0 && version === '0.3.0' && badge.indexOf('ok') >= 0,
+      missing, version, badge, detail
+    };
+    console.log('[popup-test]', JSON.stringify(window.__MSP_POPUP_TEST__));
+  }, 800);
+</script>
+</body>
+</html>
+

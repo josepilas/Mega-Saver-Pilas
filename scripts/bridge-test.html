@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>MegaSaverPilas — Bridge Test</title></head>
+<body>
+<h3>Teste do Main World Bridge (WPP simulado) — v0.3.1</h3>
+<pre id="out"></pre>
+<script>
+  // v0.2.2: encurta o gate de readiness p/ testar o fast-fail sem esperar 45s
+  window.__MSP_READY_TIMEOUT_MS__ = 400;
+</script>
+<script>
+  // ===== WPP falso (simula o wa-js pronto) =====
+  var lastGetMessagesOpts = null;
+  var downloadMediaCalls = 0;
+
+  var knownMessages = {
+    'true_551199999@c.us_3EB0XYZ': {
+      id: { _serialized: 'true_551199999@c.us_3EB0XYZ', remote: { _serialized: '551199999@c.us' }, fromMe: true },
+      type: 'ptt',
+      t: 1789180338,
+      mimetype: 'audio/ogg; codecs=opus',
+      mediaData: { duration: 47.21, mimetype: 'audio/ogg; codecs=opus', size: 39421 },
+      filename: null,
+      body: null
+    },
+    'false_551199999@c.us_3EB0PARTIAL': {
+      id: { _serialized: 'false_551199999@c.us_3EB0PARTIAL', remote: { _serialized: '551199999@c.us' }, fromMe: false },
+      type: 'audio',
+      t: 1789180400,
+      mimetype: 'audio/mpeg',
+      mediaData: { duration: 12.5, mimetype: 'audio/mpeg' },
+      filename: 'gravacao.mp3',
+      body: null
+    }
+  };
+
+  window.WPP = {
+    isReady: true,
+    isFullReady: true,
+    version: '4.6.0-test',
+    getWhatsAppVersion: function () { return '2.26.0-test'; },
+    chat: {
+      getActiveChat: function () {
+        return { id: { _serialized: '551199999@c.us' }, name: 'Marcos Patrick', isGroup: false };
+      },
+      get: function (id) { return { id: { _serialized: id }, name: 'Marcos Patrick', isGroup: false }; },
+      getMessageById: async function (id) {
+        return knownMessages[id] || null;
+      },
+      getMessages: async function (chatId, opts) {
+        lastGetMessagesOpts = { chatId: chatId, opts: opts || {} };
+        if (opts && opts.id) return []; // fim da conversa (paginação para trás)
+        return [{
+          id: { _serialized: 'false_551199999@c.us_3EB001', remote: { _serialized: '551199999@c.us' }, fromMe: false },
+          type: 'ptt',
+          t: 1789180338,
+          mediaData: { duration: 21 },
+          mimetype: 'audio/ogg; codecs=opus'
+        }, {
+          // v0.3.1: mensagem que SÓ aparece na varredura por id curto —
+          // não está em knownMessages (getMessageById não acha)
+          id: { _serialized: 'false_551199999@c.us_3EB0SHORT', remote: { _serialized: '551199999@c.us' }, fromMe: false },
+          type: 'image',
+          t: 1789180500,
+          mimetype: 'image/jpeg',
+          mediaData: { size: 12345 }
+        }];
+      },
+      downloadMedia: async function (id) {
+        downloadMediaCalls++;
+        return new Blob([new Uint8Array([0x4f, 0x67, 0x67, 0x53, 1, 2, 3, 4, 5, 6, 7, 8])], { type: 'audio/ogg' });
+      }
+    },
+    contact: {
+      get: async function (id) {
+        return { id: { _serialized: id }, name: 'Fábio Nogueira', pushname: 'Fabio', number: '551199999' };
+      }
+    }
+  };
+</script>
+<script src="/src/bridge/main-world-bridge.js"></script>
+<script>
+  // ===== mini cliente (papel do bridge-client no ISOLATED world) =====
+  var seq = 0;
+  var pending = {};
+
+  window.addEventListener('message', function (event) {
+    if (event.source !== window) return;
+    var d = event.data;
+    if (!d || d.__mspBridge !== true || d.direction !== 'response') return;
+    if (pending[d.id]) {
+      pending[d.id](d);
+      delete pending[d.id];
+    }
+  });
+
+  function request(cmd, payload, timeoutMs) {
+    var id = 't' + (++seq);
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () { reject(new Error('timeout ' + cmd)); }, timeoutMs || 8000);
+      pending[id] = function (d) {
+        clearTimeout(timer);
+        if (d.ok) { resolve(d.data); return; }
+        var err = new Error((d.error && d.error.message) || 'erro');
+        err.code = (d.error && d.error.code) || null;
+        reject(err);
+      };
+      window.postMessage({ __mspBridge: true, id: id, direction: 'request', cmd: cmd, payload: payload || {} }, window.location.origin);
+    });
+  }
+
+  function log(msg) { document.getElementById('out').textContent += msg + '\n'; }
+
+  (async function () {
+    var failures = [];
+    var passed = 0;
+    async function check(name, fn) {
+      try { await fn(); passed++; log('✓ ' + name); } catch (e) { failures.push(name); log('✗ ' + name + ' → ' + e.message); }
+    }
+
+    await check('PING', async function () {
+      var r = await request('PING');
+      if (!r.pong || !r.wppReady) throw new Error('pong inválido: ' + JSON.stringify(r).slice(0, 120));
+      if (r.wppVersion !== '4.6.0-test') throw new Error('versão: ' + r.wppVersion);
+    });
+
+    await check('GET_COMPAT', async function () {
+      var r = await request('GET_COMPAT');
+      if (!r.functions.getMessageById || !r.functions.downloadMedia) throw new Error('funções ausentes');
+      if (r.readyState !== 'full') throw new Error('readyState: ' + r.readyState);
+    });
+
+    await check('GET_ACTIVE_CHAT', async function () {
+      var r = await request('GET_ACTIVE_CHAT');
+      if (r.chat.id !== '551199999@c.us' || r.chat.name !== 'Marcos Patrick') {
+        throw new Error('chat: ' + JSON.stringify(r.chat));
+      }
+    });
+
+    await check('GET_MESSAGE (serialização do modelo + size v0.3.0)', async function () {
+      var r = await request('GET_MESSAGE', { id: 'true_551199999@c.us_3EB0XYZ' });
+      var m = r.message;
+      if (m.id !== 'true_551199999@c.us_3EB0XYZ') throw new Error('id: ' + m.id);
+      if (m.chatId !== '551199999@c.us') throw new Error('chatId: ' + m.chatId);
+      if (m.type !== 'ptt' || m.fromMe !== true) throw new Error('type/fromMe');
+      if (m.timestamp !== 1789180338) throw new Error('timestamp: ' + m.timestamp);
+      if (m.duration !== 47.21) throw new Error('duration: ' + m.duration);
+      if (m.mimetype.indexOf('opus') < 0) throw new Error('mimetype');
+      if (m.size !== 39421) throw new Error('size (v0.3.0): ' + m.size);
+    });
+
+    await check('GET_CONTACT', async function () {
+      var r = await request('GET_CONTACT', { id: '551199999@c.us' });
+      if (r.contact.name !== 'Fábio Nogueira') throw new Error('nome: ' + JSON.stringify(r.contact));
+    });
+
+    await check('DOWNLOAD_MEDIA (Blob via postMessage)', async function () {
+      var r = await request('DOWNLOAD_MEDIA', { id: 'true_551199999@c.us_3EB0XYZ' });
+      if (!(r.blob instanceof Blob)) throw new Error('não é Blob: ' + typeof r.blob);
+      if (r.blob.size !== 12) throw new Error('tamanho: ' + r.blob.size);
+      var buf = new Uint8Array(await r.blob.arrayBuffer());
+      if (buf[0] !== 0x4f || buf[1] !== 0x67) throw new Error('conteúdo');
+    });
+
+    await check('GET_MESSAGES (serialização + paginação id/direction)', async function () {
+      var r = await request('GET_MESSAGES', { chatId: '551199999@c.us', count: 200 });
+      if (r.messages.length !== 2) throw new Error('mensagens: ' + r.messages.length);
+      if (r.messages[0].id !== 'false_551199999@c.us_3EB001') throw new Error('id serializado: ' + r.messages[0].id);
+      if (r.messages[0].duration !== 21) throw new Error('duration: ' + r.messages[0].duration);
+      r = await request('GET_MESSAGES', { chatId: '551199999@c.us', count: 200, id: 'false_551199999@c.us_3EB001', direction: 'before' });
+      if (r.messages.length !== 0) throw new Error('fim da conversa esperado');
+      if (lastGetMessagesOpts.opts.direction !== 'before' ||
+          lastGetMessagesOpts.opts.id !== 'false_551199999@c.us_3EB001') {
+        throw new Error('opts não repassados: ' + JSON.stringify(lastGetMessagesOpts.opts));
+      }
+    });
+
+    await check('GET_MESSAGE com id CURTO do DOM (varredura v0.3.1)', async function () {
+      // "3EB0SHORT" não está em knownMessages: todas as variantes falham
+      // e o bridge varre as mensagens recentes pela parte curta REAL
+      var r = await request('GET_MESSAGE', { id: '3EB0SHORT' });
+      var m = r.message;
+      if (m.id !== 'false_551199999@c.us_3EB0SHORT') throw new Error('id canônico: ' + m.id);
+      if (m.type !== 'image') throw new Error('type: ' + m.type);
+      if (m.size !== 12345) throw new Error('size: ' + m.size);
+    });
+
+    await check('GET_MESSAGE id curto INEXISTENTE falha limpo', async function () {
+      var err = null;
+      try { await request('GET_MESSAGE', { id: '3EB0NADA' }); }
+      catch (e) { err = e; }
+      if (!err) throw new Error('não falhou');
+      if (err.code !== 'message_not_found') throw new Error('code: ' + err.code);
+    });
+
+    await check('GET_COMPAT instantâneo com wa-js ainda carregando (fix 0.2.1)', async function () {
+      WPP.isReady = false;
+      WPP.isFullReady = false;
+      var t0 = Date.now();
+      // timeout curto de propósito: antes do fix, o GET_COMPAT ficava
+      // preso até 120s no ensureReady esperando o wa-js
+      var r = await request('GET_COMPAT', {}, 2000);
+      var dt = Date.now() - t0;
+      if (r.wppLoaded !== true) throw new Error('wppLoaded: ' + r.wppLoaded);
+      if (r.readyState !== 'loading') throw new Error('readyState: ' + r.readyState);
+      if (dt > 1500) throw new Error('demorou ' + dt + 'ms — deveria ser instantâneo');
+      WPP.isReady = true;
+      WPP.isFullReady = true;
+    });
+
+    /* ---------- novos testes v0.2.2 ---------- */
+
+    await check('wpp_not_ready: falha rápida com código (não trava 120s)', async function () {
+      WPP.isReady = false;
+      WPP.isFullReady = false;
+      var t0 = Date.now();
+      var err = null;
+      try {
+        await request('GET_MESSAGE', { id: 'true_551199999@c.us_3EB0XYZ' }, 8000);
+      } catch (e) { err = e; }
+      var dt = Date.now() - t0;
+      WPP.isReady = true;
+      WPP.isFullReady = true;
+      if (!err) throw new Error('deveria ter falhado');
+      if (err.code !== 'wpp_not_ready') throw new Error('code: ' + err.code + ' (esperado wpp_not_ready)');
+      // gate de 400ms (override de teste) + margem — antes eram 120s
+      if (dt > 3000) throw new Error('demorou ' + dt + 'ms — falha não foi rápida');
+    });
+
+    await check('GET_MESSAGE com data-id PARCIAL → tenta chaves serializadas', async function () {
+      // '3EB0PARTIAL' não tem '_': o bridge deve tentar
+      // false_551199999@c.us_3EB0PARTIAL (existente na lista conhecida)
+      var r = await request('GET_MESSAGE', { id: '3EB0PARTIAL' });
+      if (!r.message) throw new Error('mensagem não resolvida');
+      if (r.message.id !== 'false_551199999@c.us_3EB0PARTIAL') throw new Error('id: ' + r.message.id);
+      if (r.message.filename !== 'gravacao.mp3') throw new Error('filename: ' + r.message.filename);
+    });
+
+    await check('GET_MESSAGE desconhecida → message_not_found (todas variantes)', async function () {
+      var err = null;
+      try {
+        await request('GET_MESSAGE', { id: '3EB0INEXISTENTE' }, 8000);
+      } catch (e) { err = e; }
+      if (!err) throw new Error('deveria ter falhado');
+      if (err.code !== 'message_not_found') throw new Error('code: ' + err.code);
+    });
+
+    await check('FETCH_URL: blob: do MAIN world volta como Blob', async function () {
+      var url = URL.createObjectURL(new Blob(['FETCHURL-TEST-PAYLOAD'], { type: 'application/octet-stream' }));
+      var r = await request('FETCH_URL', { url: url });
+      if (!(r.blob instanceof Blob)) throw new Error('não é Blob');
+      var text = await r.blob.text();
+      if (text !== 'FETCHURL-TEST-PAYLOAD') throw new Error('conteúdo: ' + text);
+      URL.revokeObjectURL(url);
+    });
+
+    await check('FETCH_URL rejeita URLs http/https (não é proxy)', async function () {
+      var err = null;
+      try {
+        await request('FETCH_URL', { url: 'https://example.com/arquivo.ogg' }, 8000);
+      } catch (e) { err = e; }
+      if (!err) throw new Error('deveria ter falhado');
+      if (err.code !== 'bad_url') throw new Error('code: ' + err.code);
+    });
+
+    await check('DOWNLOAD_MEDIA: retenta 1x após falha transitória', async function () {
+      var original = WPP.chat.downloadMedia;
+      var calls = 0;
+      WPP.chat.downloadMedia = async function (id) {
+        calls++;
+        if (calls === 1) {
+          // wa-js lança objeto simples (não Error) em media_not_found
+          throw { error: true, code: 'media_not_found', message: 'Media not found' };
+        }
+        return original(id);
+      };
+      try {
+        var r = await request('DOWNLOAD_MEDIA', { id: 'true_551199999@c.us_3EB0XYZ' }, 15000);
+        if (!(r.blob instanceof Blob) || r.blob.size !== 12) throw new Error('blob inválido');
+        if (calls !== 2) throw new Error('chamadas: ' + calls + ' (esperado 2 — 1 falha + 1 retry)');
+      } finally {
+        WPP.chat.downloadMedia = original;
+      }
+    });
+
+    await check('GET_MESSAGES (serialização de TODOS os tipos de mídia v0.3.0)', async function () {
+      // a fake getMessages devolve só ptt — estende p/ cobrir vídeo/img/doc
+      var originalGetMessages = WPP.chat.getMessages;
+      WPP.chat.getMessages = async function (chatId, opts) {
+        if (opts && opts.id) return [];
+        return [
+          { id: { _serialized: 'false_C_V', remote: { _serialized: 'C' }, fromMe: false },
+            type: 'video', t: 200, mediaData: { duration: 15, size: 5000000 }, mimetype: 'video/mp4' },
+          { id: { _serialized: 'false_C_I', remote: { _serialized: 'C' }, fromMe: false },
+            type: 'image', t: 150, mediaData: { size: 204800 }, mimetype: 'image/jpeg' },
+          { id: { _serialized: 'false_C_D', remote: { _serialized: 'C' }, fromMe: false },
+            type: 'document', t: 120, filename: 'rel.pdf', mediaData: { size: 1048576 } },
+          { id: { _serialized: 'false_C_S', remote: { _serialized: 'C' }, fromMe: false },
+            type: 'sticker', t: 90 }
+        ];
+      };
+      try {
+        var r = await request('GET_MESSAGES', { chatId: '551199999@c.us', count: 200 });
+        if (r.messages.length !== 4) throw new Error('mensagens: ' + r.messages.length);
+        var byType = {};
+        r.messages.forEach(function (m) { byType[m.type] = m; });
+        if (byType.video.size !== 5000000) throw new Error('size vídeo: ' + byType.video.size);
+        if (byType.image.mimetype !== 'image/jpeg') throw new Error('mime imagem');
+        if (byType.document.filename !== 'rel.pdf') throw new Error('filename doc');
+        if (byType.sticker.type !== 'sticker') throw new Error('sticker');
+      } finally {
+        WPP.chat.getMessages = originalGetMessages;
+      }
+    });
+
+    window.__MSP_BRIDGE_TEST__ = { failures: failures.length, total: passed + failures.length };
+    log('\n' + (failures.length === 0 ? 'TODOS OK' : failures.length + ' FALHAS'));
+  })().catch(function (e) {
+    window.__MSP_BRIDGE_TEST__ = { failures: 99, total: 99, error: String(e) };
+    log('ERRO FATAL: ' + e.message);
+  });
+</script>
+</body>
+</html>

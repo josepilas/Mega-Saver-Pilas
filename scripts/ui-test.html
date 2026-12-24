@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>MegaSaverPilas — UI Test v0.3.1 (WhatsApp “real” simulado)</title>
+<link rel="stylesheet" href="/src/ui/content.css">
+<style>
+  body { font: 14px sans-serif; background: #efe7dd; margin: 0; padding: 10px; }
+  h4 { margin: 14px 0 4px; }
+  /* Cenário "real 2026": SEM #main, classes obfuscadas, container com
+     overflow (cortava a caixinha da 0.2.0 em left:-34px) */
+  .xapp { width: 460px; margin: 0 auto; }
+  .xpanel { background: #e5ddd5; border-radius: 8px; }
+  .xscroller { overflow-y: auto; overflow-x: hidden; width: 420px; height: 300px;
+    margin: 0 auto; padding: 8px; background: #e5ddd5; }
+  .xrow { margin: 8px 0; padding: 8px 12px; background: #fff; border-radius: 8px;
+    max-width: 70%; /* position: static de propósito! (JS precisa corrigir) */ }
+  .xrow.out { margin-left: auto; background: #d9fdd3; }
+  .xrow img { width: 40px; height: 40px; display: inline-block; background: #ccc; }
+  .xalbum .xgrid { display: flex; }
+  .xalbum .xtile { position: relative; margin: 1px; }
+  .xalbum .xtile img { display: block; }
+  .xalbum .xbadge { position: absolute; inset: 0; background: rgba(0,0,0,.55);
+    color: #fff; display: flex; align-items: center; justify-content: center; }
+  .xposter { width: 90px; height: 60px; background: #222; display: inline-block; }
+  .footer { color: #667781; font-size: 11px; text-align: right; }
+  /* legado 0.2.0 */
+  #main { width: 460px; margin: 20px auto 0; background: #e5ddd5; padding: 12px; border-radius: 8px; }
+  .fake-msg { position: relative; margin: 10px 0; padding: 10px 14px; background: #fff;
+    border-radius: 8px; max-width: 70%; }
+  .fake-msg.out { margin-left: auto; background: #d9fdd3; }
+  pre#out { max-width: 480px; margin: 12px auto; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h3 style="text-align:center">Teste da UI v0.3.1 — WhatsApp “real” simulado</h3>
+
+<!-- ============ CENÁRIO A: estrutura dura (sem #main, ícones genéricos,
+                   container com overflow, position static) ============ -->
+<div class="xapp">
+  <h4>Cenário A — DOM 2026: sem #main, mídias de todos os tipos, álbum, overflow</h4>
+  <div class="xpanel">
+    <div class="xscroller" id="scroller">
+      <!-- A1: incoming, ícone play GENÉRICO + duração (sem data-icon=audio-*) -->
+      <div class="xrow" data-id="false_551199999@c.us_3EB101">
+        <button class="xplaybtn"><span data-icon="play"><svg width="12" height="12"></svg></span></button>
+        <span>0:37</span>
+        <div class="footer">14:32</div>
+      </div>
+      <!-- A2: outgoing (true_), SEM nenhum data-icon, mas player criou <audio> -->
+      <div class="xrow out" data-id="true_551199999@c.us_3EB102">
+        <audio preload="metadata"></audio> nota de voz reproduzida
+        <div class="footer">14:35</div>
+      </div>
+      <!-- A3: incoming, ícone clássico audio-play (retrocompat) -->
+      <div class="xrow" data-id="false_551199999@c.us_3EB103">
+        <span data-icon="audio-play">▶</span> 00:48
+        <div class="footer">14:39</div>
+      </div>
+      <!-- A4: incoming, play + <video> → VÍDEO (v0.3.0: ganha caixinha) -->
+      <div class="xrow" data-id="false_551199999@c.us_3EB104">
+        <span data-icon="play">▶</span>
+        <video width="80" height="60"></video>
+        <div class="footer">14:41</div>
+      </div>
+      <!-- A5: incoming, SEM sinal DOM algum -> só o índice do bridge sabe -->
+      <div class="xrow" data-id="false_551199999@c.us_3EB105">
+        <span>⌁</span>
+        <div class="footer">14:44</div>
+      </div>
+      <!-- A6: outgoing, audio-file (áudio enviado como arquivo) -->
+      <div class="xrow out" data-id="true_551199999@c.us_3EB106">
+        <span data-icon="audio-file">♪</span> musica.mp3
+        <div class="footer">14:47</div>
+      </div>
+      <!-- A8: imagem única (thumb data:) -->
+      <div class="xrow" data-id="false_551199999@c.us_3EB110">
+        <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="foto">
+        <div class="footer">14:50</div>
+      </div>
+      <!-- A9: ÁLBUM com GRADE aninhada (3 mídias) — v0.3.1: cada TILE ganha
+           caixinha própria; a caixinha da linha marca o LOTE inteiro -->
+      <div class="xrow xalbum" data-id="false_551199999@c.us_3EB121">
+        <div class="xgrid">
+          <div class="xtile"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="f1"></div>
+          <div class="xtile"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="f2"></div>
+          <div class="xtile"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="f3"></div>
+        </div>
+        <div class="footer">14:52</div>
+      </div>
+      <!-- A11: VÍDEO por pôster + botão media-play (SEM <video> — como o
+           WhatsApp renderiza vídeos no chat antes de dar play) -->
+      <div class="xrow" data-id="false_551199999@c.us_3EB141">
+        <div class="xposter" style="background-image: url(data:image/gif;base64,R0lGODlhAQABAAAAACw=)"></div>
+        <span data-icon="media-play">▶</span>
+        <div class="footer">14:53</div>
+      </div>
+      <!-- A12: ÁLBUM de 5 mídias renderizado em 4 tiles (último com “+2”) -->
+      <div class="xrow xalbum" data-id="false_551199999@c.us_3EB131">
+        <div class="xgrid">
+          <div class="xtile"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="g1"></div>
+          <div class="xtile"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="g2"></div>
+          <div class="xtile"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="g3"></div>
+          <div class="xtile"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="g4">
+            <div class="xbadge">+2</div></div>
+        </div>
+        <div class="footer">14:54</div>
+      </div>
+      <!-- A10: documento (data-icon=doc + nome) -->
+      <div class="xrow" data-id="false_551199999@c.us_3EB130">
+        <span data-icon="doc">📄</span> relatorio.pdf <span>1,0 MB</span>
+        <div class="footer">14:55</div>
+      </div>
+      <!-- A7: texto puro -> nunca -->
+      <div class="xrow" data-id="false_551199999@c.us_3EB107">
+        Mensagem de texto comum
+        <div class="footer">14:49</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CENÁRIO B: legado 0.2.0 (#main + audio-play) ============ -->
+<h4 style="text-align:center">Cenário B — legado: #main + data-icon=audio-play</h4>
+<div id="main">
+  <div class="fake-msg" data-id="false_551199999@c.us_3EB201">
+    <span data-icon="audio-play">▶</span> áudio 00:37
+    <div class="footer">14:32</div>
+  </div>
+  <div class="fake-msg out" data-id="true_551199999@c.us_3EB202">
+    <span data-icon="audio-play">▶</span> áudio 01:14
+    <div class="footer">14:35</div>
+  </div>
+  <div class="fake-msg" data-id="false_551199999@c.us_3EB203">
+    Mensagem de texto comum (sem áudio)
+    <div class="footer">14:41</div>
+  </div>
+</div>
+
+<pre id="out"></pre>
+
+<script src="/dist/test-bundle.js"></script>
+<script>
+/* ==================================================================== *
+ * Fake bridge MAIN world — responde ao protocolo __mspBridge real,
+ * exercitando o bridge-client + media-index de ponta a ponta.
+ * v0.3.0: vídeo, imagem, documento e lote (álbum t=140).
+ * ==================================================================== */
+(function () {
+  var CHAT = '551199999@c.us';
+  // ordem getMessages: mais recente primeiro; o MediaIndex deve reordenar
+  var MSGS = [
+    { id: 'true_551199999@c.us_3EB106', chatId: CHAT, fromMe: true,  type: 'audio',    timestamp: 700, duration: 210, mimetype: 'audio/mpeg' },
+    { id: 'false_551199999@c.us_3EB105', chatId: CHAT, fromMe: false, type: 'ptt',     timestamp: 600, duration: 12,  mimetype: 'audio/ogg; codecs=opus' },
+    { id: 'false_551199999@c.us_3EB104', chatId: CHAT, fromMe: false, type: 'video',   timestamp: 500, duration: 15,  mimetype: 'video/mp4', size: 5000000 },
+    { id: 'false_551199999@c.us_3EB103', chatId: CHAT, fromMe: false, type: 'ptt',     timestamp: 400, duration: 48,  mimetype: 'audio/ogg; codecs=opus' },
+    { id: 'true_551199999@c.us_3EB102',  chatId: CHAT, fromMe: true,  type: 'ptt',     timestamp: 300, duration: 74,  mimetype: 'audio/ogg; codecs=opus' },
+    { id: 'false_551199999@c.us_3EB101', chatId: CHAT, fromMe: false, type: 'ptt',     timestamp: 200, duration: 37,  mimetype: 'audio/ogg; codecs=opus' },
+    { id: 'false_551199999@c.us_3EB110', chatId: CHAT, fromMe: false, type: 'image',   timestamp: 150, mimetype: 'image/jpeg', size: 204800 },
+    { id: 'false_551199999@c.us_3EB121', chatId: CHAT, fromMe: false, type: 'image',   timestamp: 140, mimetype: 'image/jpeg', size: 150000 },
+    { id: 'false_551199999@c.us_3EB122', chatId: CHAT, fromMe: false, type: 'image',   timestamp: 140, mimetype: 'image/jpeg', size: 160000 },
+    { id: 'false_551199999@c.us_3EB123', chatId: CHAT, fromMe: false, type: 'video',   timestamp: 140, mimetype: 'video/mp4', size: 900000 },
+    { id: 'false_551199999@c.us_3EB141', chatId: CHAT, fromMe: false, type: 'video',   timestamp: 90,  mimetype: 'video/mp4', size: 750000 },
+    { id: 'false_551199999@c.us_3EB131', chatId: CHAT, fromMe: false, type: 'image',   timestamp: 80,  mimetype: 'image/jpeg', size: 111000 },
+    { id: 'false_551199999@c.us_3EB132', chatId: CHAT, fromMe: false, type: 'image',   timestamp: 80,  mimetype: 'image/jpeg', size: 112000 },
+    { id: 'false_551199999@c.us_3EB133', chatId: CHAT, fromMe: false, type: 'image',   timestamp: 80,  mimetype: 'image/jpeg', size: 113000 },
+    { id: 'false_551199999@c.us_3EB134', chatId: CHAT, fromMe: false, type: 'image',   timestamp: 80,  mimetype: 'image/jpeg', size: 114000 },
+    { id: 'false_551199999@c.us_3EB135', chatId: CHAT, fromMe: false, type: 'image',   timestamp: 80,  mimetype: 'image/jpeg', size: 115000 },
+    { id: 'false_551199999@c.us_3EB130', chatId: CHAT, fromMe: false, type: 'document',timestamp: 120, mimetype: 'application/pdf', filename: 'relatorio.pdf', size: 1048576 },
+    { id: 'false_551199999@c.us_3EB108', chatId: CHAT, fromMe: false, type: 'ptt',     timestamp: 100, duration: 25, mimetype: 'audio/ogg; codecs=opus' }, // fora do DOM (virtualizado)
+    { id: 'true_551199999@c.us_3EB202',  chatId: CHAT, fromMe: true,  type: 'ptt',     timestamp: 180, duration: 74,  mimetype: 'audio/ogg; codecs=opus' },
+    { id: 'false_551199999@c.us_3EB201', chatId: CHAT, fromMe: false, type: 'ptt',     timestamp: 170, duration: 37,  mimetype: 'audio/ogg; codecs=opus' }
+  ];
+
+  function respond(id, ok, data, error) {
+    var msg = { __mspBridge: true, id: id, direction: 'response', ok: ok };
+    if (ok) msg.data = data; else msg.error = error || { message: 'erro' };
+    window.postMessage(msg, window.location.origin);
+  }
+
+  window.addEventListener('message', function (event) {
+    if (event.source !== window) return;
+    var data = event.data;
+    if (!data || data.__mspBridge !== true || data.direction !== 'request') return;
+    var p = data.payload || {};
+    switch (data.cmd) {
+      case 'GET_COMPAT':
+        respond(data.id, true, {
+          wppLoaded: true, readyState: window.__FAKE_READY_STATE || 'full',
+          functions: { getMessageById: true, getMessages: true, downloadMedia: true,
+                       getActiveChat: true, getChat: true, contactGet: true },
+          waVersion: '2.3000.x', wppVersion: '4.6.0'
+        });
+        return;
+      case 'GET_ACTIVE_CHAT':
+        respond(data.id, true, { chat: { id: CHAT, name: 'Trabalho', isGroup: false, participantCount: null } });
+        return;
+      case 'GET_MESSAGES': {
+        var count = p.count || 50;
+        var slice = MSGS.slice(0, Math.min(count, MSGS.length));
+        respond(data.id, true, { messages: slice });
+        return;
+      }
+      case 'GET_MESSAGE': {
+        var wantId = String(p.id || '');
+        var found = null;
+        for (var mi = 0; mi < MSGS.length; mi++) {
+          if (MSGS[mi].id === wantId) { found = MSGS[mi]; break; }
+        }
+        if (found) respond(data.id, true, { message: found });
+        else respond(data.id, false, null, { message: 'mensagem não encontrada: ' + wantId, code: 'message_not_found' });
+        return;
+      }
+      case 'GET_CONTACT': {
+        respond(data.id, true, { contact: { id: p.id, name: 'Marcos Patrick', pushname: 'Marcos',
+          number: '551199999', formattedName: '+55 11 99999-9999' } });
+        return;
+      }
+      case 'FETCH_URL': {
+        var furl = String(p.url || '');
+        if (!/^(blob:|data:)/i.test(furl)) {
+          respond(data.id, false, null, { message: 'FETCH_URL aceita apenas URLs blob: e data:', code: 'bad_url' });
+          return;
+        }
+        fetch(furl).then(function (r) { return r.blob(); }).then(function (b) {
+          respond(data.id, true, { blob: b });
+        }).catch(function (e) {
+          respond(data.id, false, null, { message: String(e && e.message), code: 'fetch_failed' });
+        });
+        return;
+      }
+      default:
+        respond(data.id, false, null, { message: 'comando não simulado: ' + data.cmd });
+    }
+  });
+})();
+
+/* ==================================================================== *
+ * Testes
+ * ==================================================================== */
+(function () {
+  var out = document.getElementById('out');
+  function log(msg) { out.textContent += msg + '\n'; }
+  var failures = [];
+  var passed = 0;
+
+  function check(name, fn) {
+    try { fn(); passed++; log('✓ ' + name); }
+    catch (e) { failures.push(name); log('✗ ' + name + ' → ' + e.message); }
+  }
+  function checkAsync(name, promise) {
+    return promise.then(function (ok) {
+      if (ok) { passed++; log('✓ ' + name); }
+      else { failures.push(name); log('✗ ' + name); }
+    }, function (e) {
+      failures.push(name); log('✗ ' + name + ' → ' + e.message);
+    });
+  }
+
+  var selection = MSP.require('core/selection-manager');
+  var selectionUi = MSP.require('ui/selection-ui');
+  var mediaIndex = MSP.require('core/media-index');
+  var compat = MSP.require('whatsapp/compatibility');
+  var panel = MSP.require('ui/media-list-panel');
+  var toolbar = MSP.require('ui/floating-toolbar');
+  var signals = MSP.require('whatsapp/dom-signals');
+
+  function q(sel) { return document.querySelector(sel); }
+  function checksIn(rootSel) {
+    return (rootSel ? document.querySelector(rootSel) : document)
+      .querySelectorAll('.msp-select-check').length;
+  }
+  function hasCheck(id) {
+    return !!document.querySelector('div[data-id="' + id + '"] > .msp-select-check');
+  }
+  function rowBox(id) {
+    return document.querySelector('div[data-id="' + id + '"] > .msp-select-check');
+  }
+
+  var CHAT = '551199999@c.us';
+  function mid(suffix) { return 'false_' + CHAT + '_' + suffix; }
+
+  /* ---------- 1) detecção DOM multi-sinal sem #main (pré-índice) ---------- */
+  selectionUi.start();
+
+  check('A: pré-índice: 4 caixinhas de ÁUDIO via DOM (A1,A2,A3,A6)', function () {
+    if (checksIn('.xscroller') !== 4) {
+      throw new Error('esperado 4, obtido ' + checksIn('.xscroller'));
+    }
+  });
+
+  check('A4/A8/A9/A10: sem índice, vídeo/imagem/doc NÃO ganham caixinha ainda', function () {
+    if (hasCheck(mid('3EB104'))) throw new Error('vídeo antes do índice');
+    if (hasCheck(mid('3EB110'))) throw new Error('imagem antes do índice');
+    if (hasCheck(mid('3EB121'))) throw new Error('álbum antes do índice');
+    if (hasCheck(mid('3EB130'))) throw new Error('documento antes do índice');
+  });
+
+  check('A5: sem sinal DOM e sem índice ainda → sem caixinha (por ora)', function () {
+    if (hasCheck(mid('3EB105'))) throw new Error('caixinha indevida');
+  });
+
+  check('A7: texto puro → sem caixinha', function () {
+    if (hasCheck(mid('3EB107'))) throw new Error('caixinha indevida');
+  });
+
+  check('B: legado #main continua funcionando (2 caixinhas)', function () {
+    if (checksIn('#main') !== 2) throw new Error('obtido ' + checksIn('#main'));
+  });
+
+  /* ---------- 2) posicionamento ---------- */
+  check('linhas estáticas receberam position:relative', function () {
+    var row = q('div[data-id="' + mid('3EB101') + '"]');
+    if (getComputedStyle(row).position === 'static') throw new Error('continua static');
+  });
+
+  check('caixinhas DENTRO do container de rolagem (sem corte por overflow)', function () {
+    var sc = q('.xscroller').getBoundingClientRect();
+    var boxes = q('.xscroller').querySelectorAll('.msp-select-check');
+    if (!boxes.length) throw new Error('sem caixinhas');
+    for (var i = 0; i < boxes.length; i++) {
+      var r = boxes[i].getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) throw new Error('caixinha com tamanho zero');
+      if (r.left < sc.left - 1 || r.right > sc.right + 1) {
+        throw new Error('caixinha fora dos limites horizontais');
+      }
+    }
+  });
+
+  check('lado correto: recebida → direita; enviada (true_) → esquerda', function () {
+    var inb = rowBox(mid('3EB101'));
+    var outb = rowBox('true_551199999@c.us_3EB102');
+    if (!inb.classList.contains('msp-check-right')) throw new Error('recebida deveria ser .msp-check-right');
+    if (!outb.classList.contains('msp-check-left')) throw new Error('enviada deveria ser .msp-check-left');
+  });
+
+  /* ---------- 3) clique e seleção ---------- */
+  check('clique na caixinha seleciona a mensagem', function () {
+    var box = rowBox(mid('3EB101'));
+    box.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    if (!selection.isSelected(mid('3EB101'))) throw new Error('não selecionada');
+    if (!box.classList.contains('msp-checked')) throw new Error('classe msp-checked ausente');
+  });
+
+  check('Enter no teclado também alterna (acessibilidade)', function () {
+    var box = rowBox(mid('3EB103'));
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    if (!selection.isSelected(mid('3EB103'))) throw new Error('não selecionada');
+  });
+
+  /* ---------- 4) compat + índice do bridge ---------- */
+  var compatResult = null;
+  compat.check({ quick: true }).then(function (st) { compatResult = st; });
+  mediaIndex.refresh().then(function (r) {
+
+    check('compat: wa-js OK via bridge (protocolo postMessage real)', function () {
+      if (!compatResult || compatResult.state !== 'ok') {
+        throw new Error('state=' + (compatResult && compatResult.state));
+      }
+    });
+
+    check('índice: 20 mídias coletadas (8 áudios, 3 vídeos, 8 imgs, 1 doc)', function () {
+      var all = mediaIndex.getAll();
+      if (all.length !== 20) throw new Error('obtido ' + all.length);
+      if (all[0].id !== mid('3EB131')) throw new Error('ordem cronológica errada: ' + all[0].id);
+    });
+
+    check('índice: 2 lotes (álbum de 3 + álbum de 5)', function () {
+      var batches = mediaIndex.getBatches();
+      var keys = Object.keys(batches);
+      if (keys.length !== 2) throw new Error('lotes: ' + keys.length);
+      var counts = keys.map(function (k) { return batches[k].count; }).sort();
+      if (counts.join(',') !== '3,5') throw new Error('itens: ' + counts.join(','));
+    });
+
+    // re-varredura com índice pronto (debounce do observer — margem generosa)
+    setTimeout(function () {
+
+      check('A5: sem sinal DOM, mas no índice → ganhou caixinha', function () {
+        if (!hasCheck(mid('3EB105'))) throw new Error('índice não aplicado');
+      });
+
+      check('v0.3.0: A4 vídeo, A8 imagem, A10 documento ganham caixinhas', function () {
+        if (!hasCheck(mid('3EB104'))) throw new Error('vídeo sem caixinha');
+        if (!hasCheck(mid('3EB110'))) throw new Error('imagem sem caixinha');
+        if (!hasCheck(mid('3EB130'))) throw new Error('documento sem caixinha');
+      });
+
+      check('v0.3.1: A11 vídeo por pôster+media-play ganha caixinha', function () {
+        if (!hasCheck(mid('3EB141'))) throw new Error('vídeo de pôster sem caixinha');
+      });
+
+      check('A: agora 11 caixinhas de LINHA no scroller (todos os tipos + 2 álbuns)', function () {
+        if (checksIn('.xscroller') !== 11) throw new Error('obtido ' + checksIn('.xscroller'));
+      });
+
+      check('v0.3.1: A9 álbum tem 3 caixinhas de TILE (uma por mídia)', function () {
+        var tiles = q('div[data-id="' + mid('3EB121') + '"]').querySelectorAll('.msp-tile-check');
+        if (tiles.length !== 3) throw new Error('tiles: ' + tiles.length);
+      });
+
+      check('v0.3.1: A12 álbum de 5 em 4 tiles — último é o “+2” (restantes)', function () {
+        var tiles = q('div[data-id="' + mid('3EB131') + '"]').querySelectorAll('.msp-tile-check');
+        if (tiles.length !== 4) throw new Error('tiles: ' + tiles.length);
+        var last = tiles[3];
+        if (last.getAttribute('data-msp-rest') !== '1') throw new Error('último tile sem data-msp-rest');
+        if (last.getAttribute('data-msp-idx') !== '3') throw new Error('idx: ' + last.getAttribute('data-msp-idx'));
+      });
+
+      check('A108: fora do DOM (virtualizado) → sem caixinha fantasma', function () {
+        if (hasCheck(mid('3EB108'))) throw new Error('caixinha fantasma');
+      });
+
+      check('A9 álbum: caixinha com badge de lote (msp-check-batch)', function () {
+        var box = rowBox(mid('3EB121'));
+        if (!box || !box.classList.contains('msp-check-batch')) throw new Error('badge ausente');
+      });
+
+      check('v0.3.1: clique no TILE 2 marca SÓ a 2ª mídia do álbum', function () {
+        var tiles = q('div[data-id="' + mid('3EB121') + '"]').querySelectorAll('.msp-tile-check');
+        tiles[1].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        if (!selection.isSelected(mid('3EB122'))) throw new Error('122 não selecionada');
+        if (selection.isSelected(mid('3EB121'))) throw new Error('121 marcada indevidamente');
+        if (selection.isSelected(mid('3EB123'))) throw new Error('123 marcada indevidamente');
+        if (!tiles[1].classList.contains('msp-checked')) throw new Error('tile não marcado');
+      });
+
+      check('v0.3.1: caixinha do LOTE fica PARCIAL (msp-partial)', function () {
+        if (!rowBox(mid('3EB121')).classList.contains('msp-partial')) throw new Error('sem msp-partial');
+      });
+
+      check('v0.3.1: clique no tile “+2” de A12 marca as 2 restantes', function () {
+        var tiles12 = q('div[data-id="' + mid('3EB131') + '"]').querySelectorAll('.msp-tile-check');
+        tiles12[3].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        if (!selection.isSelected(mid('3EB134'))) throw new Error('134 não selecionada');
+        if (!selection.isSelected(mid('3EB135'))) throw new Error('135 não selecionada');
+        if (selection.isSelected(mid('3EB131'))) throw new Error('131 marcada indevidamente');
+      });
+
+      selection.setMany([mid('3EB122'), mid('3EB134'), mid('3EB135')]); // limpa as parciais
+      check('A9 álbum: clique marca as 3 mídias do lote', function () {
+        rowBox(mid('3EB121')).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        if (!selection.isSelected(mid('3EB121'))) throw new Error('121 não selecionada');
+        if (!selection.isSelected(mid('3EB122'))) throw new Error('122 não selecionada');
+        if (!selection.isSelected(mid('3EB123'))) throw new Error('123 não selecionada');
+        if (!rowBox(mid('3EB121')).classList.contains('msp-checked')) throw new Error('caixinha não marcada');
+        var t = q('div[data-id="' + mid('3EB121') + '"]').querySelectorAll('.msp-tile-check');
+        for (var ti = 0; ti < t.length; ti++) {
+          if (!t[ti].classList.contains('msp-checked')) throw new Error('tile ' + ti + ' não marcado');
+        }
+      });
+
+      check('A9 álbum: clique de novo desmarca o lote inteiro', function () {
+        rowBox(mid('3EB121')).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        if (selection.isSelected(mid('3EB122'))) throw new Error('122 continua marcada');
+      });
+
+      /* ---------- 5) virtualização ---------- */
+      var row3 = q('div[data-id="' + mid('3EB103') + '"]');
+      var parent3 = row3.parentElement;
+      var fresh = row3.cloneNode(true);
+      var oldBox = fresh.querySelector('.msp-select-check');
+      if (oldBox) oldBox.remove();
+      row3.remove();
+      setTimeout(function () {
+        parent3.appendChild(fresh);
+        setTimeout(function () {
+          check('virtualização: nó reciclado recebe caixinha de volta', function () {
+            if (!hasCheck(mid('3EB103'))) throw new Error('não reinjetada');
+          });
+
+          /* ---------- 6) visibleMediaIds (união DOM ∪ índice) ---------- */
+          check('visibleMediaIds: 13 no DOM + 7 só do índice = 20', function () {
+            var ids = selectionUi.visibleMediaIds();
+            if (ids.length !== 20) throw new Error('obtido ' + ids.length + ': ' + ids.join(','));
+            if (ids.indexOf(mid('3EB108')) < 0) throw new Error('id virtualizado ausente');
+            if (ids.indexOf(mid('3EB122')) < 0) throw new Error('item de lote fora do DOM ausente');
+            if (ids.indexOf(mid('3EB135')) < 0) throw new Error('item +N ausente');
+          });
+
+          /* ---------- 7) painel de lista de mídias ---------- */
+          panel.open();
+          check('painel: 12 linhas individuais + 2 lotes (fonte bridge)', function () {
+            var info = panel.getRenderInfo();
+            if (!info.open) throw new Error('não aberto');
+            if (info.rows !== 12) throw new Error('linhas: ' + info.rows);
+            if (info.batches !== 2) throw new Error('lotes: ' + info.batches);
+            if (info.source !== 'bridge') throw new Error('fonte: ' + info.source);
+          });
+
+          check('painel: seleção atual marcada (2 itens)', function () {
+            var info = panel.getRenderInfo();
+            if (info.checked !== 2) throw new Error('marcados: ' + info.checked);
+          });
+
+          var batchKeys = Object.keys(mediaIndex.getBatches());
+          var batchId = batchKeys.filter(function (k) {
+            return mediaIndex.getBatches()[k].count === 3;
+          })[0];
+          panel.toggleBatch(batchId, true);
+          check('painel: lote expandido mostra os 3 filhos (15 linhas)', function () {
+            var info = panel.getRenderInfo();
+            if (info.rows !== 15) throw new Error('linhas: ' + info.rows);
+          });
+          panel.toggleBatch(batchId, false);
+
+          panel.setFilter('video');
+          check('painel: filtro Vídeos mostra só vídeos (3 linhas, sem lote)', function () {
+            var info = panel.getRenderInfo();
+            if (info.filter !== 'video') throw new Error('filtro: ' + info.filter);
+            if (info.rows !== 3) throw new Error('linhas: ' + info.rows);
+          });
+          panel.setFilter('audio');
+          check('painel: filtro Áudios mostra 8 linhas', function () {
+            var info = panel.getRenderInfo();
+            if (info.rows !== 8) throw new Error('linhas: ' + info.rows);
+          });
+          panel.setFilter('all');
+
+          panel.close();
+          check('painel: fecha', function () {
+            if (panel.isOpen()) throw new Error('continua aberto');
+          });
+
+          /* ---------- 8) dom-signals direto ---------- */
+          check('dom-signals: fromMe via prefixo true_', function () {
+            if (!signals.fromMe('true_X_Y')) throw new Error('true_ não reconhecido');
+            if (signals.fromMe('false_X_Y')) throw new Error('false_ reconhecido como fromMe');
+          });
+          check('dom-signals: detectMediaType em linhas reais', function () {
+            if (signals.detectMediaType(q('div[data-id="' + mid('3EB104') + '"]')) !== 'video') throw new Error('A4 vídeo');
+            if (signals.detectMediaType(q('div[data-id="' + mid('3EB110') + '"]')) !== 'image') throw new Error('A8 imagem');
+            if (signals.detectMediaType(q('div[data-id="' + mid('3EB130') + '"]')) !== 'document') throw new Error('A10 documento');
+            if (signals.detectMediaType(q('div[data-id="' + mid('3EB107') + '"]')) !== null) throw new Error('A7 texto');
+            if (signals.detectMediaType(q('div[data-id="' + mid('3EB141') + '"]')) !== 'video') throw new Error('A11 vídeo por pôster');
+          });
+          check('dom-signals: isAlbumRow detecta a grade do álbum', function () {
+            if (!signals.isAlbumRow(q('div[data-id="' + mid('3EB121') + '"]'))) throw new Error('A9 não reconhecido como álbum');
+            if (!signals.isAlbumRow(q('div[data-id="' + mid('3EB131') + '"]'))) throw new Error('A12 não reconhecido como álbum');
+            if (signals.isAlbumRow(q('div[data-id="' + mid('3EB110') + '"]'))) throw new Error('A8 não é álbum');
+          });
+          check('dom-signals: findAlbumTiles acha os tiles da grade', function () {
+            var t9 = signals.findAlbumTiles(q('div[data-id="' + mid('3EB121') + '"]'));
+            if (t9.length !== 3) throw new Error('A9 tiles: ' + t9.length);
+            var t12 = signals.findAlbumTiles(q('div[data-id="' + mid('3EB131') + '"]'));
+            if (t12.length !== 4) throw new Error('A12 tiles: ' + t12.length);
+            if (t12[3].querySelector('.xbadge') === null) throw new Error('tile +N não é o último');
+            if (signals.findAlbumTiles(q('div[data-id="' + mid('3EB110') + '"]')).length !== 0) throw new Error('imagem sola tem tiles?');
+          });
+          check('dom-signals: fingerprint de ícones coletado', function () {
+            var fp = signals.iconFingerprint();
+            if (!fp || fp['play'] !== 2 || fp['audio-play'] !== 3 || fp['audio-file'] !== 1 || fp['doc'] !== 1) {
+              throw new Error('fingerprint: ' + JSON.stringify(fp));
+            }
+          });
+
+          /* ---------- 9) barra flutuante ---------- */
+          check('barra: visível com seleção (sem crash) + contagens', function () {
+            toolbar.show();
+            toolbar.update();
+            if (!document.getElementById('msp-toolbar-host')) throw new Error('host ausente');
+          });
+          check('barra: esconder/mostrar não perde seleção', function () {
+            toolbar.hide();
+            if (selection.getSnapshot().count !== 2) throw new Error('perdeu seleção');
+            toolbar.show();
+          });
+
+          /* ---------- 10) fusões: regras por composição ---------- */
+          check('fusão: MP3 único só com áudios', function () {
+            var audioIds = [mid('3EB101'), mid('3EB103')];
+            if (!mediaIndex.fusionCheck(audioIds, 'audio').ok) throw new Error('áudios deveriam permitir');
+            var mixed = audioIds.concat([mid('3EB104')]);
+            if (mediaIndex.fusionCheck(mixed, 'audio').ok) throw new Error('mistura deveria bloquear');
+          });
+          check('fusão: vídeo único só com vídeos', function () {
+            var videoIds = [mid('3EB104'), mid('3EB123')];
+            if (!mediaIndex.fusionCheck(videoIds, 'video').ok) throw new Error('vídeos deveriam permitir');
+            if (mediaIndex.fusionCheck(videoIds, 'audio').ok) throw new Error('vídeos não viram MP3 único');
+          });
+
+          /* ---------- 11) retângulo de seleção (marquee) ---------- */
+          runMarqueeTests().then(function () {
+
+            /* ---------- 12) diagnóstico exportável ---------- */
+            check('getDiagnostics: contadores coerentes com todos os tipos', function () {
+              var d = selectionUi.getDiagnostics();
+              if (d.totalLinhas !== 15) throw new Error('linhas: ' + d.totalLinhas);
+              if (d.midiasVisiveis !== 13) throw new Error('mídias visíveis: ' + d.midiasVisiveis);
+              if (d.indiceBridge.count !== 20) throw new Error('índice: ' + d.indiceBridge.count);
+              if (d.tilesAlbum !== 7) throw new Error('tiles: ' + d.tilesAlbum);
+            });
+
+            selection.clear();
+            check('limpar seleção + refresh visual', function () {
+              selectionUi.refresh();
+              var marcadas = document.querySelectorAll('.msp-select-check.msp-checked');
+              if (marcadas.length !== 0) throw new Error('marcadas: ' + marcadas.length);
+              var tilesMarc = document.querySelectorAll('.msp-tile-check.msp-checked');
+              if (tilesMarc.length !== 0) throw new Error('tiles marcados: ' + tilesMarc.length);
+            });
+
+            /* ---------- 12b) v0.3.1: visualizador de mídia (um a um) ---------- */
+            runViewerTests().then(function () {
+
+              /* ---------- 13) v0.2.2 + v0.3.0: erros e pipeline ---------- */
+              runV3Suite().then(finalize, function (e) {
+                failures.push('v0.3-suite');
+                log('✗ v0.3-suite → ' + String(e && e.message));
+                finalize();
+              });
+            }, function (e) {
+              failures.push('v0.3.1-viewer');
+              log('✗ v0.3.1-viewer → ' + String(e && e.message));
+              finalize();
+            });
+
+            function finalize() {
+              window.__MSP_UI_TEST__ = { failures: failures.length, total: passed + failures.length };
+              log('\n' + (failures.length === 0
+                ? 'TODOS OK (' + passed + ' testes)'
+                : failures.length + ' FALHAS de ' + (passed + failures.length)));
+            }
+          });
+
+          /* ---------- v0.3.1: visualizador de mídia (caixinha um a um) ---------- */
+          async function runViewerTests() {
+            var viewerSelect = MSP.require('ui/media-viewer-select');
+            viewerSelect.start();
+            selection.clear();
+
+            // entrada: pointerdown no tile 2 do álbum A9 (contexto p/ o viewer)
+            var tiles9 = q('div[data-id="' + mid('3EB121') + '"]').querySelectorAll('.msp-tile-check');
+            var tile2 = q('div[data-id="' + mid('3EB121') + '"]').querySelectorAll('.xtile')[1];
+            tile2.dispatchEvent(new PointerEvent('pointerdown', {
+              bubbles: true, cancelable: true, button: 0, pointerId: 21,
+              clientX: 10, clientY: 10, isPrimary: true
+            }));
+
+            // abre o visualizador (overlay fixo de tela cheia com contador 2/3)
+            var viewer = document.createElement('div');
+            viewer.setAttribute('data-animate-media-viewer', '1');
+            viewer.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;' +
+              'background:#000;z-index:9999;display:flex;align-items:center;justify-content:center;';
+            viewer.innerHTML = '<div style="position:absolute;top:12px;left:50%;' +
+              'transform:translateX(-50%);color:#fff;font-size:14px">2/3</div>' +
+              '<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" ' +
+              'style="width:60vw;height:60vh">';
+            document.body.appendChild(viewer);
+
+            // aguarda o observador do módulo perceber o viewer (60ms + margem)
+            await sleep(400);
+
+            check('viewer: caixinha injetada no visualizador', function () {
+              if (!document.getElementById('msp-viewer-check')) throw new Error('caixinha ausente');
+              if (!document.body.hasAttribute('data-msp-viewer-open')) throw new Error('atributo do body ausente');
+            });
+
+            var vcheck = document.getElementById('msp-viewer-check');
+            vcheck.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+            check('viewer: clique marca a mídia do contador (2/3 → 122)', function () {
+              if (!selection.isSelected(mid('3EB122'))) throw new Error('122 não selecionada');
+              if (selection.isSelected(mid('3EB121'))) throw new Error('121 marcada indevidamente');
+              if (!vcheck.classList.contains('msp-checked')) throw new Error('caixinha não marcada');
+            });
+
+            check('viewer: tile do álbum reflete a marcação', function () {
+              if (!tiles9[1].classList.contains('msp-checked')) throw new Error('tile 2 não marcado');
+            });
+
+            // navega: contador muda para 3/3
+            viewer.firstChild.textContent = '3/3';
+            await sleep(250);
+            check('viewer: navegação atualiza a caixinha (3/3 → 123)', function () {
+              vcheck = document.getElementById('msp-viewer-check');
+              if (!vcheck) throw new Error('caixinha sumiu');
+              if (vcheck.classList.contains('msp-checked')) throw new Error('continua marcada p/ 123');
+            });
+            vcheck.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+            check('viewer: clique após navegar marca a 3ª mídia', function () {
+              if (!selection.isSelected(mid('3EB123'))) throw new Error('123 não selecionada');
+            });
+
+            // fecha o visualizador
+            viewer.remove();
+            await sleep(300);
+            check('viewer: fechou — caixinha removida e body limpo', function () {
+              if (document.getElementById('msp-viewer-check')) throw new Error('caixinha persistiu');
+              if (document.body.hasAttribute('data-msp-viewer-open')) throw new Error('atributo persistiu');
+            });
+
+            selection.clear();
+          }
+
+          function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+          /* ---------- marquee: drag simulado por PointerEvents ---------- */
+          async function runMarqueeTests() {
+            var settingsStore = MSP.require('settings/settings-store');
+            var marquee = MSP.require('ui/marquee-select');
+
+            await settingsStore.save({ selection: { marquee: true } });
+            marquee.sync(settingsStore.get());
+            check('marquee: habilitado nas configurações', function () {
+              if (!marquee.isEnabled()) throw new Error('não habilitado');
+            });
+
+            // retângulo de A1 até A3 cobrindo a LARGURA toda do chat
+            // (mensagens enviadas ficam à direita — retângulo estreito
+            // não as alcançaria, o que é o comportamento correto)
+            selection.clear();
+            selectionUi.refresh();
+            var sc = q('.xscroller').getBoundingClientRect();
+            var r1 = q('div[data-id="' + mid('3EB101') + '"]').getBoundingClientRect();
+            var r3 = q('div[data-id="' + mid('3EB103') + '"]').getBoundingClientRect();
+            var x1 = sc.left + 4, y1 = r1.top + 6;
+            var x2 = sc.right - 4, y2 = r3.bottom - 4;
+            // esperado determinístico: exatamente o que o retângulo toca
+            var expectedIds = selectionUi.idsInRect({ left: x1, top: y1, right: x2, bottom: y2 });
+
+            var rowA1 = q('div[data-id="' + mid('3EB101') + '"]');
+            rowA1.dispatchEvent(new PointerEvent('pointerdown', {
+              bubbles: true, cancelable: true, button: 0, pointerId: 7,
+              clientX: x1, clientY: y1, isPrimary: true
+            }));
+            // move além do limiar (8px) — cria o retângulo
+            rowA1.dispatchEvent(new PointerEvent('pointermove', {
+              bubbles: true, cancelable: true, pointerId: 7,
+              clientX: x1 + 20, clientY: y1 + 15
+            }));
+            check('marquee: retângulo aparece durante o arrasto', function () {
+              if (!document.getElementById('msp-marquee-rect')) throw new Error('retângulo ausente');
+              if (!marquee.isDragging()) throw new Error('isDragging falso');
+            });
+            rowA1.dispatchEvent(new PointerEvent('pointerup', {
+              bubbles: true, cancelable: true, pointerId: 7,
+              clientX: x2, clientY: y2
+            }));
+
+            check('marquee: arrasto marcou exatamente as mídias intersectadas', function () {
+              if (expectedIds.indexOf(mid('3EB101')) < 0) throw new Error('A1 fora do retângulo?');
+              if (expectedIds.indexOf('true_551199999@c.us_3EB102') < 0) throw new Error('A2 fora do retângulo?');
+              expectedIds.forEach(function (id) {
+                if (!selection.isSelected(id)) throw new Error('não marcada: ' + id);
+              });
+              if (selection.getSnapshot().count !== expectedIds.length) {
+                throw new Error('total: ' + selection.getSnapshot().count + ' ≠ ' + expectedIds.length);
+              }
+            });
+
+            check('marquee: retângulo removido após soltar', function () {
+              if (document.getElementById('msp-marquee-rect')) throw new Error('retângulo persistiu');
+            });
+
+            // arrasto de novo com TODOS já marcados → desmarca (toggle)
+            rowA1.dispatchEvent(new PointerEvent('pointerdown', {
+              bubbles: true, cancelable: true, button: 0, pointerId: 8,
+              clientX: x1, clientY: y1, isPrimary: true
+            }));
+            rowA1.dispatchEvent(new PointerEvent('pointermove', {
+              bubbles: true, cancelable: true, pointerId: 8,
+              clientX: x1 + 20, clientY: y1 + 15
+            }));
+            rowA1.dispatchEvent(new PointerEvent('pointerup', {
+              bubbles: true, cancelable: true, pointerId: 8,
+              clientX: x2, clientY: y2
+            }));
+            check('marquee: repetir o arrasto DESMARCA (alternância)', function () {
+              if (selection.getSnapshot().count !== 0) throw new Error('total: ' + selection.getSnapshot().count);
+            });
+
+            // clique simples (sem arrasto) não seleciona nada
+            rowA1.dispatchEvent(new PointerEvent('pointerdown', {
+              bubbles: true, cancelable: true, button: 0, pointerId: 9,
+              clientX: x1, clientY: y1, isPrimary: true
+            }));
+            rowA1.dispatchEvent(new PointerEvent('pointerup', {
+              bubbles: true, cancelable: true, pointerId: 9,
+              clientX: x1 + 2, clientY: y1 + 2
+            }));
+            check('marquee: clique sem arrasto não marca nada', function () {
+              if (selection.getSnapshot().count !== 0) throw new Error('marcou sem arrastar');
+            });
+
+            // desabilita de novo
+            await settingsStore.save({ selection: { marquee: false } });
+            marquee.sync(settingsStore.get());
+            check('marquee: desabilitado reflete imediatamente', function () {
+              if (marquee.isEnabled()) throw new Error('continua habilitado');
+            });
+          }
+
+          async function runV3Suite() {
+            var exportManager = MSP.require('core/export-manager');
+            var progressPanel = MSP.require('ui/progress-panel');
+
+            // 13a: start com seleção vazia → empty_selection → onFatal chamado.
+            var fatalCalls = [];
+            var ui = { onFatal: function (err) { fatalCalls.push(err); } };
+            var thrown = null;
+            try { await exportManager.start('complete', ui); } catch (e) { thrown = e; }
+            check('export: erro vira onFatal (empty_selection) em vez de silêncio', function () {
+              if (!thrown || thrown.code !== 'empty_selection') throw new Error('code: ' + (thrown && thrown.code));
+              if (fatalCalls.length !== 1) throw new Error('onFatal chamado ' + fatalCalls.length + 'x');
+            });
+
+            // 13b: painel de progresso reage a onFatal
+            progressPanel.callbacks().onFatal(thrown);
+            check('progress-panel: onFatal monta o painel de erro', function () {
+              if (!document.getElementById('msp-progress-host')) throw new Error('host ausente');
+            });
+
+            // 13c: fusão com seleção mista é barrada com código claro
+            selection.addAll([mid('3EB101'), mid('3EB104')]);
+            var fusionErr = null;
+            try { await exportManager.start('combined', { onFatal: function () {} }); }
+            catch (e) { fusionErr = e; }
+            check('export: fusão MP3 com mistura → fusion_type_mismatch', function () {
+              if (!fusionErr || fusionErr.code !== 'fusion_type_mismatch') {
+                throw new Error('code: ' + (fusionErr && fusionErr.code));
+              }
+            });
+            selection.clear();
+
+            // 13d: compat 'waiting' enquanto o wa-js sobe
+            window.__FAKE_READY_STATE = 'loading';
+            var stW = await compat.check({ quick: true });
+            check('compat: waiting com wa-js carregando + adapter wa-js tentativo', function () {
+              if (stW.state !== 'waiting') throw new Error('state: ' + stW.state);
+              var adapter = MSP.require('whatsapp/adapter').get();
+              if (adapter.name !== 'wa-js') throw new Error('adapter: ' + adapter.name);
+            });
+            window.__FAKE_READY_STATE = 'full';
+            var stOk = await compat.check({ quick: true });
+            check('compat: volta a ok quando o wa-js fica pronto', function () {
+              if (stOk.state !== 'ok') throw new Error('state: ' + stOk.state);
+            });
+
+            // 13e: dom-adapter downloadMedia — captura do player simulada.
+            var domAdapter = MSP.require('whatsapp/dom-adapter');
+            var scene = document.createElement('div');
+            scene.innerHTML = '<div class="xrow" data-id="' + mid('3EB900') + '">' +
+              '<span data-icon="audio-play">▶</span> 0:12 <div class="footer">15:01</div></div>';
+            document.getElementById('main').appendChild(scene);
+            var row900 = scene.querySelector('div[data-id]');
+            row900.querySelector('[data-icon="audio-play"]').addEventListener('click', function () {
+              setTimeout(function () {
+                var a = document.createElement('audio');
+                a.src = URL.createObjectURL(
+                  new Blob([new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8])], { type: 'audio/ogg' }));
+                document.body.appendChild(a);
+              }, 150);
+            });
+
+            var blob900 = await domAdapter.downloadMedia(mid('3EB900'));
+            check('dom-adapter: captura do player devolve Blob correto', function () {
+              if (!(blob900 instanceof Blob)) throw new Error('não é Blob');
+              if (blob900.size !== 8) throw new Error('size: ' + blob900.size);
+            });
+            check('dom-adapter: player foi pausado após a captura', function () {
+              var a = document.querySelector('audio[src^="blob:"]');
+              if (!a) throw new Error('audio do player ausente');
+              if (!a.paused) throw new Error('não foi pausado');
+            });
+            scene.remove();
+
+            // 13f: video-pipeline no navegador (MediaRecorder existe)
+            var vp = MSP.require('media/video-pipeline');
+            check('video-pipeline: browser suporta WEBM (probe)', function () {
+              var probe = vp.probeSupport();
+              if (!probe.available || !probe.webm) throw new Error('probe: ' + JSON.stringify(probe));
+            });
+
+            // 13g: gofile-uploader com XHR FALSO (sucesso e erro de servidor)
+            var gofile = MSP.require('net/gofile-uploader');
+            var RealXHR = window.XMLHttpRequest;
+
+            window.XMLHttpRequest = function () {
+              this.upload = {};
+              this.open = function () {};
+              this.send = function () {
+                var self = this;
+                setTimeout(function () {
+                  self.status = 200;
+                  self.responseText = JSON.stringify({
+                    status: 'ok',
+                    data: { downloadPage: 'https://gofile.io/d/FAKE123' }
+                  });
+                  self.onload && self.onload();
+                }, 10);
+              };
+            };
+            var up = await gofile.upload(new Blob(['zip']), 'teste.zip');
+            check('gofile: XHR simulado devolve o link', function () {
+              if (!up || up.url !== 'https://gofile.io/d/FAKE123') throw new Error('url: ' + (up && up.url));
+              if (up.method !== 'xhr') throw new Error('método: ' + up.method);
+            });
+
+            window.XMLHttpRequest = function () {
+              this.upload = {};
+              this.open = function () {};
+              this.send = function () {
+                var self = this;
+                setTimeout(function () {
+                  self.status = 400;
+                  self.responseText = JSON.stringify({
+                    status: 'error', data: 'arquivo grande demais'
+                  });
+                  self.onload && self.onload();
+                }, 10);
+              };
+            };
+            var gerr = null;
+            try { await gofile.upload(new Blob(['x']), 'e.zip'); }
+            catch (e) { gerr = e; }
+            check('gofile: erro de servidor vira mensagem clara', function () {
+              if (!gerr) throw new Error('não falhou');
+              if (gerr.code !== 'gofile_failed') throw new Error('code: ' + gerr.code);
+              if (!/gofile/i.test(gerr.message)) throw new Error('mensagem: ' + gerr.message);
+            });
+            window.XMLHttpRequest = RealXHR;
+          }
+        }, 600);
+      }, 600);
+    }, 1000);
+  }).catch(function (e) {
+    failures.push('media-index refresh');
+    log('✗ media-index refresh → ' + e.message);
+    window.__MSP_UI_TEST__ = { failures: failures.length, total: passed + failures.length };
+  });
+})();
+</script>
+</body>
+</html>
